@@ -11,7 +11,7 @@ export type StudioTab =
   | 'projects'
   | 'settings';
 
-export type RealVoiceId = 'Kore' | 'Puck' | 'Charon' | 'Fenrir' | 'Zephyr';
+export type RealVoiceId = 'Kore' | 'Puck' | 'Charon' | 'Fenrir' | 'Zephyr' | 'Parisa' | 'Mana';
 
 export interface RealVoiceInfo {
   id: RealVoiceId;
@@ -160,6 +160,7 @@ export interface AudioArtifact {
   sizeBytes: number;
   waveformPeaks: number[];
   loudness?: LoudnessMetrics;
+  localIntegratedLufs?: number;
   createdAt: string;
   textPreview: string;
   segmentMarkers?: { label: string; startSec: number; endSec: number }[];

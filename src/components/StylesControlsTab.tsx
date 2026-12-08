@@ -1,3 +1,4 @@
+import {LOCAL} from '../services/api';
 import React, { useState } from 'react';
 import { Check, Info, RotateCcw, Sliders } from 'lucide-react';
 import { SPEAKING_STYLES } from '../data/catalog';
@@ -69,7 +70,7 @@ export const StylesControlsTab: React.FC<StylesControlsTabProps> = ({
               </div>
               <div className="flex items-center justify-between py-1.5 opacity-50">
                 <span>سرعت بومی مدل (Native Rate)</span>
-                <span>از طریق FFmpeg اعمال می‌شود</span>
+                <span>{LOCAL?'در موتور محلی اعمال می‌شود':'از طریق FFmpeg اعمال می‌شود'}</span>
               </div>
             </div>
           </div>
@@ -136,7 +137,7 @@ export const StylesControlsTab: React.FC<StylesControlsTabProps> = ({
           {/* 3. FFmpeg Post-Processing Controls */}
           <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-[#0B0F17] p-4 space-y-3">
             <div className="text-xs font-bold text-slate-900 dark:text-slate-100">
-              ۳. کنترل‌های دقیق پس‌پردازش (FFmpeg DSP)
+              {LOCAL?'۳. کنترل سرعت، مکث و سطح صدا':'۳. کنترل‌های دقیق پس‌پردازش (FFmpeg DSP)'}
             </div>
             <div className="space-y-2.5 text-xs">
               <div>
@@ -237,7 +238,8 @@ export const StylesControlsTab: React.FC<StylesControlsTabProps> = ({
           <textarea
             rows={2}
             dir="ltr"
-            value={controls.customStylePrompt || selectedStyle?.stylePromptEn || ''}
+            disabled={LOCAL}
+            value={LOCAL?'لحن توصیفی آزاد در این موتور اعمال نمی‌شود؛ سرعت و مکث قابل تنظیم‌اند.':controls.customStylePrompt || selectedStyle?.stylePromptEn || ''}
             onChange={(e) =>
               onControlsChange({ ...controls, customStylePrompt: e.target.value })
             }

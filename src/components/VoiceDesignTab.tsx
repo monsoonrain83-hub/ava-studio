@@ -10,7 +10,7 @@ import {
   Wand2,
 } from 'lucide-react';
 import { REAL_PREBUILT_VOICES, VOICE_PERSONAS } from '../data/catalog';
-import { generateMultiSpeakerSpeech, generateSpeech } from '../services/api';
+import { LOCAL, generateMultiSpeakerSpeech, generateSpeech } from '../services/api';
 import type {
   AudioArtifact,
   DialogueTurn,
@@ -30,7 +30,7 @@ const INITIAL_TURNS: DialogueTurn[] = [
   {
     id: 'turn-1',
     speakerLabel: 'مهسا',
-    voiceId: 'Puck',
+    voiceId: LOCAL?'Parisa':'Puck',
     personaId: 'mahsa',
     stylePrompt: 'Warm, engaging Iranian Persian podcast host',
     text: 'سلام به شنوندگان عزیز! <breath> امروز می‌خواهیم درباره پیش‌بینی بارش‌های پاییزی و مدل‌های ECMWF صحبت کنیم.',
@@ -39,7 +39,7 @@ const INITIAL_TURNS: DialogueTurn[] = [
   {
     id: 'turn-2',
     speakerLabel: 'شایان',
-    voiceId: 'Charon',
+    voiceId: LOCAL?'Mana':'Charon',
     personaId: 'shayan',
     stylePrompt: 'Calm, authoritative meteorology expert in Iranian Persian',
     text: 'سلام مهسا جان، |yeah| خروجی‌های جدید نشان می‌دهد ناوه‌ی تراز ۵۰۰ هکتوپاسکال از نیمه هفته تقویت می‌شود.',
@@ -60,7 +60,7 @@ export const VoiceDesignTab: React.FC<VoiceDesignTabProps> = ({
   const [loadingMulti, setLoadingMulti] = useState(false);
 
   // Voice Design Single-speaker custom prompt tester
-  const [designVoiceId, setDesignVoiceId] = useState<RealVoiceId>('Zephyr');
+  const [designVoiceId, setDesignVoiceId] = useState<RealVoiceId>(LOCAL?'Parisa':'Zephyr');
   const [designStylePrompt, setDesignStylePrompt] = useState(
     'Calm, poetic Iranian Persian narrator with warm chest resonance and unhurried pauses.'
   );
@@ -76,7 +76,7 @@ export const VoiceDesignTab: React.FC<VoiceDesignTabProps> = ({
   const addTurn = () => {
     const idx = turns.length + 1;
     const prev = turns[turns.length - 1];
-    const nextVoice: RealVoiceId = prev?.voiceId === 'Puck' ? 'Charon' : 'Puck';
+    const nextVoice: RealVoiceId = LOCAL?(prev?.voiceId==='Parisa'?'Mana':'Parisa'):(prev?.voiceId === 'Puck' ? 'Charon' : 'Puck');
     setTurns((t) => [
       ...t,
       {
@@ -121,7 +121,7 @@ export const VoiceDesignTab: React.FC<VoiceDesignTabProps> = ({
       setNoticeFa(
         res.synthesisModeUsed === 'native-dual'
           ? 'دیالوگ دوگوینده با مدل بومی gemini-3.8-flash-tts تولید شد.'
-          : 'دیالوگ به صورت نوبت‌به‌نوبت تولید و با FFmpeg مونتاژ شد.'
+          : (LOCAL?'دیالوگ نوبت‌به‌نوبت با موتور محلی ساخته و ترکیب شد.':'دیالوگ به صورت نوبت‌به‌نوبت تولید و با FFmpeg مونتاژ شد.')
       );
     } catch (err) {
       setErrorFa(err instanceof Error ? err.message : 'خطا در تولید گفتگوی چندگوینده.');
@@ -141,7 +141,7 @@ export const VoiceDesignTab: React.FC<VoiceDesignTabProps> = ({
         text: designText,
         controls: {
           ...controls,
-          modelId: 'gemini-3.8-flash-tts',
+          modelId: LOCAL?'metstat-tiny-ava-v2':'gemini-3.8-flash-tts',
           autoModel: true,
           voiceId: designVoiceId,
           customStylePrompt: designStylePrompt,
@@ -149,7 +149,7 @@ export const VoiceDesignTab: React.FC<VoiceDesignTabProps> = ({
         applyDictionary: true,
       });
       onArtifactReady(res.artifact);
-      setNoticeFa('نمونه طراحی لحن با مدل پرچم‌دار gemini-3.8-flash-tts تولید شد.');
+      setNoticeFa(LOCAL?'نمونه با گویندهٔ انتخابی و سرعت تنظیم‌شده ایجاد شد؛ صدای تازه ساخته نشده است.':'نمونه طراحی لحن با مدل پرچم‌دار gemini-3.8-flash-tts تولید شد.');
     } catch (err) {
       setErrorFa(err instanceof Error ? err.message : 'خطا در آزمایش طراحی صدا.');
     } finally {
@@ -159,6 +159,7 @@ export const VoiceDesignTab: React.FC<VoiceDesignTabProps> = ({
 
   return (
     <div className="space-y-6">
+      {LOCAL&&<p className="metstat-local-note">موتور محلی دو صدای آماده و گفت‌وگوی نوبتی دارد. طراحی صدای تازه از توصیف آزاد در این موتور پشتیبانی نمی‌شود.</p>}
       {errorFa && (
         <div className="rounded-xl border border-red-200 dark:border-red-900 bg-red-50 dark:bg-red-950/40 p-3 text-xs text-red-700 dark:text-red-300">
           {errorFa}
@@ -187,8 +188,8 @@ export const VoiceDesignTab: React.FC<VoiceDesignTabProps> = ({
               className="studio-focus rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1.5 text-xs"
             >
               <option value="auto">خودکار (بومی برای ۲ گوینده / مونتاژ برای بیشتر)</option>
-              <option value="native">بومی دوگوینده (gemini-3.8-flash-tts)</option>
-              <option value="segmented">تولید مجزای هر نوبت + مونتاژ FFmpeg</option>
+              {!LOCAL&&<option value="native">بومی دوگوینده (gemini-3.8-flash-tts)</option>}
+              <option value="segmented">{LOCAL?'تولید و ترکیب نوبت‌ها روی دستگاه':'تولید مجزای هر نوبت + مونتاژ FFmpeg'}</option>
             </select>
             <label className="inline-flex items-center gap-1.5 text-xs text-slate-600 dark:text-slate-300 cursor-pointer">
               <input
@@ -205,7 +206,7 @@ export const VoiceDesignTab: React.FC<VoiceDesignTabProps> = ({
         <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
           <span>
             تعداد گویندگان مجزا: <strong className="font-mono text-slate-800 dark:text-slate-200">{uniqueSpeakersCount}</strong>
-            {uniqueSpeakersCount !== 2 && ' · حالت بومی gemini-3.8-flash-tts دقیقاً برای ۲ گوینده کار می‌کند و در غیر این صورت مونتاژ منظم FFmpeg اجرا می‌شود.'}
+            {!LOCAL && uniqueSpeakersCount !== 2 && ' · حالت بومی gemini-3.8-flash-tts دقیقاً برای ۲ گوینده کار می‌کند و در غیر این صورت مونتاژ منظم FFmpeg اجرا می‌شود.'}
           </span>
         </div>
 
@@ -312,7 +313,7 @@ export const VoiceDesignTab: React.FC<VoiceDesignTabProps> = ({
               />
 
               <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
-                <span className="text-slate-500">افزودن نشانگرهای واکنش صوتی (gemini-3.8-flash-tts):</span>
+                <span className="text-slate-500">{LOCAL?'نشانگر مکث و واکنش':'افزودن نشانگرهای واکنش صوتی (gemini-3.8-flash-tts):'}</span>
                 {['<breath>', '<laugh>', '<gasp>', '|yeah|', '|mhm|'].map((tag) => (
                   <button
                     key={tag}
@@ -355,7 +356,7 @@ export const VoiceDesignTab: React.FC<VoiceDesignTabProps> = ({
         <div className="flex items-center gap-2">
           <Mic className="w-4 h-4 text-teal-700 dark:text-teal-400" />
           <h2 className="text-sm sm:text-base font-bold text-slate-900 dark:text-slate-100">
-            طراحی لحن و کارگردانی صدا (Voice Design با gemini-3.8-flash-tts)
+            {LOCAL?'آزمایش گوینده و اجرای گزارش':'طراحی لحن و کارگردانی صدا (Voice Design)'}
           </h2>
         </div>
 
@@ -387,7 +388,8 @@ export const VoiceDesignTab: React.FC<VoiceDesignTabProps> = ({
             </label>
             <input
               type="text"
-              value={designStylePrompt}
+              disabled={LOCAL}
+              value={LOCAL?'توصیف آزاد در این موتور پشتیبانی نمی‌شود.':designStylePrompt}
               onChange={(e) => setDesignStylePrompt(e.target.value)}
               dir="ltr"
               className="studio-focus w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 px-3 py-2 text-xs font-mono"

@@ -1,7 +1,10 @@
-import React, { useEffect, useState } from 'react';
+import {LOCAL} from '../services/api';
+import {importLocalAudio} from '../services/localStudio';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   Check,
   Download,
+  FileUp,
   Loader2,
   Merge,
   Redo2,
@@ -41,7 +44,7 @@ export const AudioEditorTab: React.FC<AudioEditorTabProps> = ({
   const [insertSilAt, setInsertSilAt] = useState(0);
   const [insertSilDur, setInsertSilDur] = useState(0);
   const [removeLongSilences, setRemoveLongSilences] = useState(false);
-  const [normalizeLufs, setNormalizeLufs] = useState<number | null>(-16);
+  const [normalizeLufs, setNormalizeLufs] = useState<number | null>(LOCAL?null:-16);
   const [peakLimitDb, setPeakLimitDb] = useState<number | null>(-1.0);
   const [volumeDb, setVolumeDb] = useState(0);
   const [noiseReduce, setNoiseReduce] = useState(false);
@@ -73,7 +76,7 @@ export const AudioEditorTab: React.FC<AudioEditorTabProps> = ({
     setInsertSilAt(0);
     setInsertSilDur(0);
     setRemoveLongSilences(false);
-    setNormalizeLufs(-16);
+    setNormalizeLufs(LOCAL?null:-16);
     setPeakLimitDb(-1.0);
     setVolumeDb(0);
     setNoiseReduce(false);
@@ -97,14 +100,15 @@ export const AudioEditorTab: React.FC<AudioEditorTabProps> = ({
         normalizeLufs,
         peakLimitDb,
         volumeDb: Math.abs(volumeDb) >= 0.1 ? volumeDb : undefined,
-        noiseReduce,
+        noiseReduce: !LOCAL&&noiseReduce,
       };
       const res = await processAudioArtifact(activeArtifact.id, ops);
       setUndoStack((prev) => [...prev, activeArtifact]);
       setRedoStack([]);
       onArtifactCreated(res.artifact);
       onArtifactSelected(res.artifact);
-      setNoticeFa('نسخه ویرایش‌شده جدید بدون تخریب فایل اصلی ساخته شد.');
+      const lufs=res.artifact.localIntegratedLufs;
+      setNoticeFa('نسخه ویرایش‌شده جدید بدون تخریب فایل اصلی ساخته شد.'+(lufs!==undefined?` بلندی خروجی: ${lufs.toFixed(1)} LUFS.${normalizeLufs!==null&&lufs<normalizeLufs-.5?' برای جلوگیری از اعوجاج، قلهٔ صدا محدود شد.':''}`:''));
     } catch (err) {
       setErrorFa(err instanceof Error ? err.message : 'خطا در ویرایش صوت.');
     } finally {
@@ -165,16 +169,43 @@ export const AudioEditorTab: React.FC<AudioEditorTabProps> = ({
     }
   };
 
+  const input=useRef<HTMLInputElement>(null);
+  const [importing,setImporting]=useState(false);
+  const importControl=LOCAL&&(
+    <div className="flex flex-wrap gap-2 items-center">
+      <input aria-label="انتخاب فایل صوتی" ref={input} type="file" accept=".mp3,.wav,.m4a,.ogg,.opus,.flac,.aac,.webm" className="hidden"
+        onChange={async(e)=>{
+          const f=e.target.files?.[0];e.target.value='';if(!f)return;
+          setImporting(true);setErrorFa(null);setNoticeFa(null);
+          try{
+            const entry=await importLocalAudio(f);
+            onArtifactCreated(entry);onArtifactSelected(entry);
+            setUndoStack([]);setRedoStack([]);
+            setNoticeFa('صوت در همین مرورگر وارد شد و آمادهٔ تدوین و خروجی است.');
+          }catch(err){setErrorFa(err instanceof Error?err.message:'وارد کردن صوت انجام نشد.');}
+          finally{setImporting(false);}
+        }}
+      />
+      <button type="button" disabled={importing} onClick={()=>input.current?.click()} className="studio-focus inline-flex gap-2 items-center rounded-lg border border-slate-300 dark:border-slate-700 px-3 py-2 text-xs font-semibold disabled:opacity-60">
+        {importing?<Loader2 className="w-4 h-4 animate-spin"/>:<FileUp className="w-4 h-4"/>} {importing?'در حال وارد کردن صدا…':'وارد کردن صدای آماده'}
+      </button>
+      <span className="text-xs text-slate-500">بدون بارگذاری روی سرور · حداکثر ۱۰ دقیقه و ۲۴ مگابایت · تدوین تک‌کاناله</span>
+    </div>
+  );
+
   if (artifacts.length === 0) {
     return (
       <div className="rounded-xl border border-dashed border-slate-300 dark:border-slate-800 bg-white dark:bg-[#111827] p-8 text-center text-sm text-slate-500 dark:text-slate-400">
-        هنوز هیچ فایل صوتی تولید نشده است. ابتدا در تب «استودیوی صدا» یک گفتار تولید کنید تا ابزارهای تدوین، برش، نرمال‌سازی و خروجی FFmpeg در دسترس قرار گیرند.
+        <p>هنوز فایل صوتی ندارید. گفتاری در استودیو بسازید یا صدای آمادهٔ هر موتور را وارد کنید.</p>
+        <div className="flex justify-center mt-4">{importControl}</div>
+        {errorFa&&<p role="alert" className="text-red-700 dark:text-red-300 mt-3">{errorFa}</p>}
       </div>
     );
   }
 
   return (
     <div className="space-y-6">
+      {importControl}
       {/* Source Selector & Undo/Redo */}
       <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#111827] p-4 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2 flex-1 min-w-[220px]">
@@ -233,7 +264,7 @@ export const AudioEditorTab: React.FC<AudioEditorTabProps> = ({
               className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-teal-700 text-white text-xs font-semibold"
             >
               <Download className="w-3.5 h-3.5" />
-              <span>خروجی MP3 / WAV / FLAC</span>
+              <span>خروجی صوت</span>
             </button>
           )}
         </div>
@@ -262,7 +293,7 @@ export const AudioEditorTab: React.FC<AudioEditorTabProps> = ({
               <div className="flex items-center gap-2">
                 <Scissors className="w-4 h-4 text-teal-700 dark:text-teal-400" />
                 <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">
-                  ابزارهای پردازش و تدوین غیرمخرب صوت (FFmpeg)
+                  {LOCAL?'ابزارهای برش، ترکیب و پردازش محلی':'ابزارهای پردازش و تدوین غیرمخرب صوت (FFmpeg)'}
                 </h3>
               </div>
               <button
@@ -389,7 +420,7 @@ export const AudioEditorTab: React.FC<AudioEditorTabProps> = ({
 
               {/* Loudness LUFS */}
               <div className="space-y-1.5">
-                <label className="font-semibold block">نرمال‌سازی بلندی (EBU R128)</label>
+                <label className="font-semibold block">نرمال‌سازی بلندی (LUFS)</label>
                 <select
                   value={normalizeLufs === null ? 'none' : String(normalizeLufs)}
                   onChange={(e) =>
@@ -430,11 +461,12 @@ export const AudioEditorTab: React.FC<AudioEditorTabProps> = ({
               <label className="inline-flex items-center gap-2 cursor-pointer">
                 <input
                   type="checkbox"
+                  disabled={LOCAL}
                   checked={noiseReduce}
                   onChange={(e) => setNoiseReduce(e.target.checked)}
                   className="accent-teal-700"
                 />
-                <span>فیلتر حذف نویز پس‌زمینه (FFT Denoise + Highpass 75Hz)</span>
+                <span>فیلتر حذف نویز پس‌زمینه {LOCAL?'· نیازمند سرور':'(FFT Denoise + Highpass 75Hz)'}</span>
               </label>
             </div>
 

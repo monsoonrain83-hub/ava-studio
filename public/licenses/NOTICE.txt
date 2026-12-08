@@ -1,0 +1,13 @@
+MetStat Ava Studio browser document and audio tools
+Mediabunny (Vanilagy) 1.66.5, including MP3 and AAC encoder extensions: MPL 2.0.
+Corresponding upstream source and instructions to rebuild/replace the separate encoders:
+https://github.com/Vanilagy/mediabunny/tree/v1.66.5
+https://www.npmjs.com/package/@mediabunny/mp3-encoder/v/1.66.5
+https://www.npmjs.com/package/@mediabunny/aac-encoder/v/1.66.5
+The MP3 extension includes LAME 3.100, LGPL. Source: https://lame.sourceforge.io/
+The AAC extension includes FFmpeg, LGPL. Exact source/build configuration in the extension repository.
+Mammoth (Michael Williamson), BSD 2-Clause: https://github.com/mwilliamson/mammoth.js
+unpdf (UnJS), MIT: https://github.com/unjs/unpdf
+Bundled PDF.js (Mozilla), Apache 2.0: https://github.com/mozilla/pdf.js
+Tiny-Ava v2, Mehdi Allahyari and OncillaAI, CC BY 4.0:
+https://huggingface.co/mehdi-hf/tiny-ava

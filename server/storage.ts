@@ -14,7 +14,9 @@ import type {
   VoiceTemplate,
 } from '../src/types/studio.ts';
 
-const DATA_ROOT = path.resolve(process.cwd(), 'data');
+const DATA_ROOT = process.env.AVA_PRIVATE_PILOT === '1'
+  ? path.resolve(process.env.AVA_DATA_DIR || '')
+  : path.resolve(process.cwd(), 'data');
 export const AUDIO_DIR = path.join(DATA_ROOT, 'audio');
 export const PREVIEWS_DIR = path.join(AUDIO_DIR, 'previews');
 export const TMP_DIR = path.join(DATA_ROOT, 'tmp');

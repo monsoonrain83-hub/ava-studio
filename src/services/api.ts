@@ -15,7 +15,26 @@ import type {
   VoiceTemplate,
 } from '../types/studio';
 
+import {LOCAL, localRequest, localDownload, localDocumentFile} from './localStudio';
+export { LOCAL, audioBlobUrl } from './localStudio';
+
+const unavailableFa = 'سرویس کامل استودیو آوا پاسخ معتبر نمی‌دهد.';
+
+async function readJsonObject(res: Response): Promise<Record<string, unknown>> {
+  if (!/^(?:application\/json|[^;]+\+json)(?:\s*;|$)/i.test(res.headers.get('content-type') || '')) {
+    throw new Error(unavailableFa);
+  }
+  const data: unknown = await res.json().catch(() => null);
+  if (!data || typeof data !== 'object' || Array.isArray(data)) throw new Error(unavailableFa);
+  return data as Record<string, unknown>;
+}
+
+function errorMessage(data: Record<string, unknown>, fallback: string): string {
+  return typeof data.errorFa === 'string' ? data.errorFa : typeof data.error === 'string' ? data.error : fallback;
+}
+
 async function apiJson<T>(url: string, init?: RequestInit): Promise<T> {
+  if (LOCAL) return await localRequest(url,init) as T;
   const res = await fetch(url, {
     ...init,
     headers: {
@@ -23,10 +42,8 @@ async function apiJson<T>(url: string, init?: RequestInit): Promise<T> {
       ...(init?.headers || {}),
     },
   });
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok) {
-    throw new Error(data.errorFa || data.error || `خطای سرور (${res.status})`);
-  }
+  const data = await readJsonObject(res);
+  if (!res.ok) throw new Error(errorMessage(data, `خطای سرور (${res.status})`));
   return data as T;
 }
 
@@ -36,7 +53,16 @@ export async function fetchHealth(): Promise<{
   ffmpegAvailable: boolean;
   timestamp: string;
 }> {
-  return apiJson('/api/health');
+  const status = await apiJson<{
+    ok: boolean;
+    apiKeyConfigured: boolean;
+    ffmpegAvailable: boolean;
+    timestamp: string;
+  }>('/api/health');
+  if (status.ok !== true || typeof status.apiKeyConfigured !== 'boolean'
+    || typeof status.ffmpegAvailable !== 'boolean' || typeof status.timestamp !== 'string'
+    || Number.isNaN(Date.parse(status.timestamp))) throw new Error(unavailableFa);
+  return status;
 }
 
 export async function fetchModelsDiscovery(refresh = false): Promise<ModelsDiscoveryResponse> {
@@ -76,17 +102,17 @@ export async function uploadDocumentFile(file: File): Promise<{
   isLikelyScannedPdf?: boolean;
   pageCount?: number;
 }> {
+  if (LOCAL) return localDocumentFile(file);
   const form = new FormData();
   form.append('file', file);
   const res = await fetch('/api/documents/import', {
     method: 'POST',
     body: form,
   });
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok) {
-    throw new Error(data.errorFa || 'خطا در وارد کردن فایل.');
-  }
-  return data;
+  const data = await readJsonObject(res);
+  if (!res.ok) throw new Error(errorMessage(data, 'خطا در وارد کردن فایل.'));
+  if (typeof data.filename !== 'string' || typeof data.format !== 'string' || typeof data.text !== 'string') throw new Error(unavailableFa);
+  return data as Awaited<ReturnType<typeof uploadDocumentFile>>;
 }
 
 export async function requestVoicePreview(params: {
@@ -197,6 +223,7 @@ export async function mergeAudioArtifacts(params: {
 }
 
 export async function downloadExportedAudio(audioId: string, options: ExportOptions): Promise<void> {
+  if (LOCAL) return localDownload(audioId,options);
   const res = await fetch(`/api/audio/${encodeURIComponent(audioId)}/export`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -206,7 +233,11 @@ export async function downloadExportedAudio(audioId: string, options: ExportOpti
     const err = await res.json().catch(() => ({}));
     throw new Error(err.errorFa || 'خطا در خروجی گرفتن فایل صوتی');
   }
+  if (!/^(?:audio\/[^;]+|application\/octet-stream)(?:\s*;|$)/i.test(res.headers.get('content-type') || '')) {
+    throw new Error(unavailableFa);
+  }
   const blob = await res.blob();
+  if (!blob.size) throw new Error(unavailableFa);
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;

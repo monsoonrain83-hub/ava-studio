@@ -1,3 +1,4 @@
+import {LOCAL} from '../services/api';
 import React from 'react';
 import {
   CheckCircle2,
@@ -28,6 +29,7 @@ export const SettingsTab: React.FC<SettingsTabProps> = ({
   onRefreshModels,
   refreshing,
 }) => {
+  if(LOCAL) return <section className="space-y-4"><h2 className="text-xl font-bold">تنظیمات آوا استودیو</h2><div className="metstat-local-note">مدل روی دستگاه اجرا می‌شود. متن، واژه‌نامه و پروژه‌ها به سرور دیگری ارسال نمی‌شوند. روی دستگاه مشترک از یک پروفایل مرورگر جدا استفاده کنید.</div><p>گوینده‌های فعال: پریسا و مانا · نرخ بومی: ۲۴ کیلوهرتز</p><p>خروجی: WAV، FLAC، MP3، M4A و OGG (بسته به مرورگر). وارد کردن DOCX و PDF متنی و تنظیم بلندی LUFS روی همین دستگاه انجام می‌شود. طراحی صدای تازه در این موتور فعال نیست.</p><p>پروژه‌ها با پاک‌کردن داده‌های سایت از دست می‌روند. فایل‌های مهم را دانلود کنید.</p><button className="rounded-md border p-2" onClick={onToggleTheme}>{theme==='dark'?'تم روشن':'تم تیره'}</button><div><a href="https://github.com/mallahyari/tiny-ava">Tiny-Ava · Mehdi Allahyari / OncillaAI</a> · <a href="https://huggingface.co/mehdi-hf/tiny-ava">CC BY 4.0</a> · <a href="./licenses/NOTICE.txt" target="_blank" rel="noopener noreferrer">مجوزهای نرم‌افزار</a></div></section>;
   return (
     <div className="space-y-6">
       {/* Appearance & Environment Readiness */}

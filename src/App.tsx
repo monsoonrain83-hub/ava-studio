@@ -1,3 +1,4 @@
+import {FULL_LOCAL} from './data/catalog';
 import React, { Suspense, lazy, useCallback, useEffect, useState } from 'react';
 import {
   AudioWaveform,
@@ -85,7 +86,7 @@ interface NavItem {
 const NAV_ITEMS: NavItem[] = [
   { id: 'studio', labelFa: 'استودیوی صدا', icon: Wand2 },
   { id: 'editor', labelFa: 'ویرایشگر متن', icon: FileText },
-  { id: 'diacritize', labelFa: 'اعراب‌گذاری هوشمند', icon: Sparkles },
+  { id: 'diacritize', labelFa: FULL_LOCAL?'اعراب‌گذاری و بازبینی':'اعراب‌گذاری هوشمند', icon: Sparkles },
   { id: 'voices', labelFa: 'کتابخانه گویندگان', icon: Users },
   { id: 'voice-design', labelFa: 'طراحی صدا', icon: Mic },
   { id: 'styles', labelFa: 'سبک و لحن اجرا', icon: Sliders },
@@ -96,12 +97,13 @@ const NAV_ITEMS: NavItem[] = [
   { id: 'settings', labelFa: 'تنظیمات', icon: Settings },
 ];
 
-const DRAFT_STORAGE_KEY = 'ava_studio_draft_v1';
+const historyReplaceTab=(tab:StudioTab)=>window.history.replaceState(null,'','#'+tab);
+const DRAFT_STORAGE_KEY = FULL_LOCAL ? 'metstat-full-ava-v2-draft' : 'ava_studio_draft_v1';
 const THEME_STORAGE_KEY = 'ava_studio_theme';
 const FAV_STORAGE_KEY = 'ava_studio_fav_personas';
 
 export default function App() {
-  const [activeTab, setActiveTab] = useState<StudioTab>('studio');
+  const [activeTab, setActiveTab] = useState<StudioTab>(()=>{const p=location.hash.slice(1);return NAV_ITEMS.some(n=>n.id===p)?p as StudioTab:'studio';});
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const [theme, setTheme] = useState<'light' | 'dark'>(() => {
@@ -130,7 +132,7 @@ export default function App() {
 
   // Capabilities & preferences
   const [discovery, setDiscovery] = useState<ModelsDiscoveryResponse | null>(null);
-  const [ffmpegAvailable, setFfmpegAvailable] = useState(true);
+  const [ffmpegAvailable, setFfmpegAvailable] = useState(!FULL_LOCAL);
   const [favorites, setFavorites] = useState<string[]>(() => {
     try {
       return JSON.parse(localStorage.getItem(FAV_STORAGE_KEY) || '["yalda","arman"]');
@@ -145,6 +147,8 @@ export default function App() {
   const [refreshingModels, setRefreshingModels] = useState(false);
   const [exportOpen, setExportOpen] = useState(false);
 
+  useEffect(()=>{ if(FULL_LOCAL) historyReplaceTab(activeTab); },[activeTab]);
+  useEffect(()=>{if(!FULL_LOCAL)return;const handler=()=>{const id=location.hash.slice(1);if(NAV_ITEMS.some(n=>n.id===id))setActiveTab(id as StudioTab);};window.addEventListener('hashchange',handler);return()=>window.removeEventListener('hashchange',handler);},[]);
   // Sync HTML dark class
   useEffect(() => {
     const root = document.documentElement;
@@ -172,7 +176,7 @@ export default function App() {
         if (draft.originalText) setOriginalText(draft.originalText);
         if (draft.processedText) setProcessedText(draft.processedText);
         if (draft.projectTitle) setProjectTitle(draft.projectTitle);
-        if (draft.controls) setControls((c) => ({ ...c, ...draft.controls }));
+        if (draft.controls) setControls((c) => ({ ...c, ...draft.controls, ...(FULL_LOCAL && !['Parisa','Mana'].includes(draft.controls!.voiceId)?{voiceId:c.voiceId,personaId:c.personaId,modelId:c.modelId}: {}) }));
       }
     } catch {
       // ignore invalid draft
@@ -283,7 +287,7 @@ export default function App() {
       };
       const res = await saveProjectApi(payload);
       setProjects(res.projects);
-      setSaveToast('پروژه در سرور ذخیره شد');
+      setSaveToast(FULL_LOCAL?'پروژه در این مرورگر ذخیره شد.':'پروژه در سرور ذخیره شد');
       setTimeout(() => setSaveToast(null), 2400);
     } finally {
       setSavingProject(false);
@@ -318,7 +322,7 @@ export default function App() {
     try {
       const res = await requestDiacritize(approvedText, 'فارسی معیار و تخصصی');
       setApprovedText(res.diacritizedText);
-      setSaveToast('اعراب‌گذاری هوشمند روی متن اعمال شد');
+      setSaveToast(FULL_LOCAL?'پیشنهادهای واژه‌نامه روی متن اعمال شد.':'اعراب‌گذاری هوشمند روی متن اعمال شد');
       setTimeout(() => setSaveToast(null), 2800);
     } catch (err) {
       setSaveToast(err instanceof Error ? err.message : 'خطا در اعراب‌گذاری');
@@ -389,7 +393,7 @@ export default function App() {
   };
 
   const ttsModels =
-    discovery?.models.filter((m) => m.family === 'tts') || [
+    discovery?.models.filter((m) => m.family === 'tts') || (FULL_LOCAL ? [] : [
       {
         id: 'gemini-3.8-flash-lite-tts',
         displayName: 'Gemini 3.8 Flash Lite TTS',
@@ -420,18 +424,19 @@ export default function App() {
         relativeCostEstimateFa: 'متوسط',
         notesFa: '',
       },
-    ];
+    ]);
 
   const activeNavMeta = NAV_ITEMS.find((n) => n.id === activeTab);
 
   return (
-    <div dir="rtl" className="min-h-screen flex bg-slate-50 dark:bg-[#0B0F17] text-slate-900 dark:text-slate-100">
+    <div dir="rtl" className={(FULL_LOCAL?'metstat-workspace ':'')+'min-h-screen flex bg-slate-50 dark:bg-[#0B0F17] text-slate-900 dark:text-slate-100'}>
       {/* Desktop Sidebar */}
       <aside className="hidden lg:flex lg:w-64 lg:flex-col lg:shrink-0 border-l border-slate-200 dark:border-slate-800 bg-white dark:bg-[#111827] sticky top-0 h-screen">
         <div className="h-16 px-5 flex items-center border-b border-slate-200 dark:border-slate-800">
           <span className="text-lg font-extrabold tracking-tight text-slate-900 dark:text-white whitespace-nowrap">
             آوا استودیو
           </span>
+          {FULL_LOCAL&&<span className="metstat-site-tag">مت‌استت</span>}
         </div>
 
         <nav className="flex-1 overflow-y-auto p-3 space-y-1" aria-label="ناوبری اصلی">
@@ -457,7 +462,7 @@ export default function App() {
         </nav>
 
         <div className="p-3 border-t border-slate-200 dark:border-slate-800 text-[11px] text-slate-500 dark:text-slate-400">
-          {discovery && !discovery.apiConfigured && (
+          {!FULL_LOCAL && discovery && !discovery.apiConfigured && (
             <div className="text-red-600 dark:text-red-400 font-medium">
               کلید Gemini در سرور تنظیم نشده است.
             </div>
@@ -557,6 +562,7 @@ export default function App() {
           </div>
         </header>
 
+        {FULL_LOCAL&&<nav className="metstat-tool-strip" aria-label="ابزارهای مت‌استت"><a aria-current="page" href="#studio">صدا</a><a href="/meteorological-toolbox/video-editor" target="_top">ویدئو</a><a href="/meteorological-toolbox/photo-editor" target="_top">عکس</a><a href="/meteorological-toolbox/lightning-detection" target="_top">آذرخش</a><small>ذخیره در این مرورگر · بدون ارسال متن</small></nav>}
         <main className="flex-1 p-4 sm:p-6 max-w-7xl w-full mx-auto">
           {activeTab === 'studio' && (
             <StudioWorkspaceTab
@@ -617,7 +623,7 @@ export default function App() {
               customVoiceSupported={discovery?.customVoiceCloningSupported ?? false}
               customVoiceNoteFa={
                 discovery?.customVoiceNoteFa ||
-                'در این محیط ۵ صدای پیش‌ساخته واقعی در دسترس هستند و پرسونای فارسی به همراه دستور سبک روی آن‌ها اجرا می‌شود.'
+                (FULL_LOCAL?'دو صدای واقعی فارسی روی دستگاه فعال است.':'در این محیط ۵ صدای پیش‌ساخته واقعی در دسترس هستند و پرسونای فارسی به همراه دستور سبک روی آن‌ها اجرا می‌شود.')
               }
             />
           )}

@@ -1,3 +1,4 @@
+import {LOCAL} from '../services/api';
 import React, { useMemo, useState } from 'react';
 import {
   Check,
@@ -126,7 +127,7 @@ export const VoicesLibraryTab: React.FC<VoicesLibraryTabProps> = ({
       {/* Real 5 Prebuilt Voices */}
       <section className="space-y-3">
         <h2 className="text-sm font-bold text-slate-900 dark:text-slate-100">
-          ۵ صدای پیش‌ساخته واقعی در Gemini API
+          {LOCAL?'دو گویندهٔ فارسی روی دستگاه':'۵ صدای پیش‌ساخته واقعی در Gemini API'}
         </h2>
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-5 gap-3">
           {REAL_PREBUILT_VOICES.map((voice) => (

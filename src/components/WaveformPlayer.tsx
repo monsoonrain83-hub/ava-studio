@@ -1,3 +1,4 @@
+import {LOCAL, audioBlobUrl} from '../services/api';
 import React, { useEffect, useRef, useState } from 'react';
 import {
   Download,
@@ -148,11 +149,13 @@ export const WaveformPlayer: React.FC<WaveformPlayerProps> = ({
     (m) => currentTime >= m.startSec && currentTime <= m.endSec + 0.05
   );
 
+  const [localAudio,setLocalAudio]=useState<string>();
+  useEffect(()=>{let active=true;setLocalAudio(undefined);if(LOCAL) void audioBlobUrl(artifact.id).then(s=>{if(active)setLocalAudio(s);}).catch(()=>{});return()=>{active=false};},[artifact.id]);
   return (
     <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#111827] p-4 sm:p-5">
       <audio
         ref={audioRef}
-        src={`/api/audio/${encodeURIComponent(artifact.id)}`}
+        src={LOCAL?localAudio:`/api/audio/${encodeURIComponent(artifact.id)}`}
         onTimeUpdate={() => setCurrentTime(audioRef.current?.currentTime || 0)}
         onLoadedMetadata={() => {
           const d = audioRef.current?.duration;
