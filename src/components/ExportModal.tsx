@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Download, FileText, Info, X } from 'lucide-react';
-import { downloadExportedAudio } from '../services/api';
+import { LOCAL, downloadExportedAudio } from '../services/api';
 import type { AudioArtifact, ExportFormat, ExportOptions } from '../types/studio';
 
 interface ExportModalProps {
@@ -9,15 +9,16 @@ interface ExportModalProps {
 }
 
 function toSrtTimestamp(sec: number): string {
-  const hrs = Math.floor(sec / 3600);
-  const mins = Math.floor((sec % 3600) / 60);
-  const secs = Math.floor(sec % 60);
-  const ms = Math.round((sec % 1) * 1000);
+  const total = Math.max(0,Math.round(sec*1000));
+  const hrs = Math.floor(total / 3600000);
+  const mins = Math.floor(total / 60000) % 60;
+  const secs = Math.floor(total / 1000) % 60;
+  const ms = total % 1000;
   return `${String(hrs).padStart(2, '0')}:${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')},${String(ms).padStart(3, '0')}`;
 }
 
 export const ExportModal: React.FC<ExportModalProps> = ({ artifact, onClose }) => {
-  const [format, setFormat] = useState<ExportFormat>('mp3');
+  const [format, setFormat] = useState<ExportFormat>(LOCAL?'wav':'mp3');
   const [mp3Bitrate, setMp3Bitrate] = useState<128 | 192 | 256 | 320>(192);
   const [sampleRate, setSampleRate] = useState<16000 | 22050 | 24000 | 44100 | 48000>(24000);
   const [channels, setChannels] = useState<1 | 2>(1);
@@ -114,12 +115,12 @@ export const ExportModal: React.FC<ExportModalProps> = ({ artifact, onClose }) =
               </label>
               <select
                 value={format}
-                onChange={(e) => setFormat(e.target.value as ExportFormat)}
+                onChange={(e) => {const next=e.target.value as ExportFormat;setFormat(next); if(LOCAL&&next==='ogg')setSampleRate(48000);else if(LOCAL&&next==='mp3'&&sampleRate<=24000&&mp3Bitrate>160)setSampleRate(44100);}}
                 className="studio-focus w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-sm text-slate-900 dark:text-slate-100"
               >
                 <option value="mp3">MP3 (سازگار و فشرده)</option>
                 <option value="wav">WAV (بدون افت - PCM)</option>
-                <option value="flac">FLAC (فشرده‌سازی بدون افت)</option>
+                <option value="flac">FLAC (بدون افت)</option>
                 <option value="m4a">M4A / AAC</option>
                 <option value="ogg">OGG / Opus</option>
               </select>
@@ -131,7 +132,8 @@ export const ExportModal: React.FC<ExportModalProps> = ({ artifact, onClose }) =
               </label>
               <select
                 value={sampleRate}
-                onChange={(e) => setSampleRate(Number(e.target.value) as 16000 | 22050 | 24000 | 44100 | 48000)}
+                disabled={LOCAL&&format==='ogg'}
+                onChange={(e) => {const next=Number(e.target.value) as typeof sampleRate;setSampleRate(next);if(LOCAL&&format==='mp3'&&next<=24000&&mp3Bitrate>160)setMp3Bitrate(128);}}
                 className="studio-focus w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-sm font-mono tabular-nums text-slate-900 dark:text-slate-100"
               >
                 <option value={24000}>24000 Hz (نرخ بومی مدل)</option>
@@ -155,9 +157,9 @@ export const ExportModal: React.FC<ExportModalProps> = ({ artifact, onClose }) =
                   className="studio-focus w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-sm font-mono tabular-nums text-slate-900 dark:text-slate-100"
                 >
                   <option value={128}>128 kbps</option>
-                  <option value={192}>192 kbps (پیشنهادی)</option>
-                  <option value={256}>256 kbps</option>
-                  <option value={320}>320 kbps</option>
+                  <option value={192} disabled={LOCAL&&sampleRate<=24000}>192 kbps (پیشنهادی)</option>
+                  <option value={256} disabled={LOCAL&&sampleRate<=24000}>256 kbps</option>
+                  <option value={320} disabled={LOCAL&&sampleRate<=24000}>320 kbps</option>
                 </select>
               </div>
             )}

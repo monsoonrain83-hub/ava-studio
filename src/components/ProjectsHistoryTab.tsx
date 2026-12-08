@@ -1,3 +1,4 @@
+import {LOCAL} from '../services/api';
 import React, { useMemo, useRef, useState } from 'react';
 import {
   Bookmark,
@@ -167,7 +168,7 @@ export const ProjectsHistoryTab: React.FC<ProjectsHistoryTabProps> = ({
       <section className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#111827] p-4 sm:p-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 className="text-sm sm:text-base font-bold text-slate-900 dark:text-slate-100">
-            پروژه‌های ذخیره‌شده در سرور ({projects.length})
+            {LOCAL?'پروژه‌های ذخیره‌شده در این مرورگر':'پروژه‌های ذخیره‌شده در سرور'} ({projects.length})
           </h2>
 
           <div className="flex flex-wrap items-center gap-2">

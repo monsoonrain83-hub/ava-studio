@@ -10,7 +10,7 @@ import {
   Wand2,
   X,
 } from 'lucide-react';
-import { requestDiacritize } from '../services/api';
+import { LOCAL, requestDiacritize } from '../services/api';
 import type { DiacritizeDiffItem, StudioTab } from '../types/studio';
 import { stripPersianDiacritics } from '../utils/persianText';
 
@@ -30,6 +30,7 @@ export const DiacritizeTab: React.FC<DiacritizeTabProps> = ({
   const [sourceText, setSourceText] = useState(approvedText);
   const [domainHint, setDomainHint] = useState('هواشناسی، علمی و خبر رسمی فارسی');
   const [selectedSlice, setSelectedSlice] = useState('');
+  const [resultBase,setResultBase] = useState<{start:number;text:string}|null>(null);
   const [items, setItems] = useState<DiacritizeDiffItem[]>([]);
   const [modelUsed, setModelUsed] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -48,13 +49,14 @@ export const DiacritizeTab: React.FC<DiacritizeTabProps> = ({
 
   const assembledResult = useMemo(() => {
     if (items.length === 0) return sourceText;
+    if(LOCAL&&resultBase){let str=resultBase.text;for(const i of [...items].sort((a,b)=>b.index-a.index)){if(i.status==='rejected'||resultBase.text.slice(i.index,i.index+i.original.length)!==i.original)continue;str=str.slice(0,i.index)+i.finalText+str.slice(i.index+i.original.length);}return str;}
     return items
       .map((i) => {
         if (i.status === 'rejected') return i.original;
         return i.finalText;
       })
       .join(' ');
-  }, [items, sourceText]);
+  }, [items, sourceText, resultBase]);
 
   const runDiacritize = async (onlySelection = false) => {
     const target = onlySelection && selectedSlice.trim() ? selectedSlice.trim() : sourceText.trim();
@@ -67,6 +69,7 @@ export const DiacritizeTab: React.FC<DiacritizeTabProps> = ({
     setNoticeFa(null);
     try {
       const res = await requestDiacritize(target, domainHint);
+      setResultBase({start:sourceText.indexOf(target),text:target});
       setItems(res.items);
       setModelUsed(res.modelUsed);
       setNoticeFa(
@@ -103,12 +106,15 @@ export const DiacritizeTab: React.FC<DiacritizeTabProps> = ({
   };
 
   const handleConfirmChanges = () => {
-    const finalOutput =
-      selectedSlice.trim() && items.length > 0 && sourceText.includes(selectedSlice.trim())
+    const finalOutput = LOCAL&&resultBase&&items.length>0
+      ? (resultBase.start>=0&&sourceText.slice(resultBase.start,resultBase.start+resultBase.text.length)===resultBase.text
+        ? sourceText.slice(0,resultBase.start)+assembledResult+sourceText.slice(resultBase.start+resultBase.text.length) : sourceText)
+      : selectedSlice.trim() && items.length > 0 && sourceText.includes(selectedSlice.trim())
         ? sourceText.replace(selectedSlice.trim(), assembledResult)
         : assembledResult;
     onApproveDiacritized(finalOutput);
     setSourceText(finalOutput);
+    if(LOCAL){setItems([]);setResultBase(null);}
     setNoticeFa('تغییرات اعراب‌گذاری در «متن تاییدشده برای گفتار» ذخیره شد.');
   };
 

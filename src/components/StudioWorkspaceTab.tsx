@@ -1,3 +1,4 @@
+import {LOCAL} from '../services/api';
 import React, { useMemo, useState } from 'react';
 import {
   AlertTriangle,
@@ -461,7 +462,7 @@ export const StudioWorkspaceTab: React.FC<StudioWorkspaceTabProps> = ({
             <div>
               <div className="flex items-center justify-between text-xs mb-1">
                 <span className="font-medium text-slate-700 dark:text-slate-300">
-                  سرعت گفتار (پس‌پردازش حفظ زیربمی FFmpeg)
+                  {LOCAL?'سرعت گفتار در موتور محلی':'سرعت گفتار (پس‌پردازش حفظ زیربمی FFmpeg)'}
                 </span>
                 <span dir="ltr" className="font-mono tabular-nums font-semibold text-teal-700 dark:text-teal-400">
                   {controls.speedMultiplier.toFixed(2)}x

@@ -6,9 +6,19 @@ import {defineConfig} from 'vite';
 
 export default defineConfig(() => {
   return {
+    base: process.env.VITE_AVA_STATIC === '1' ? './' : '/',
     plugins: [
       react(),
       tailwindcss(),
+      {
+        name:'public-studio-accurate-metadata',
+        transformIndexHtml(html) {
+          if(process.env.VITE_AVA_FULL_LOCAL === '1') return html.replaceAll('استودیوی جامع تبدیل متن فارسی به گفتار هوش مصنوعی با اعراب‌گذاری هوشمند، واژه‌نامه تلفظ، طراحی صدا و ویرایشگر صوت','آوا استودیو مت‌استت؛ صدا، ویرایش متن، واژه‌نامه، پروژه و تدوین محلی');
+          if(process.env.VITE_AVA_STATIC !== '1') return html;
+          return html.replaceAll('استودیوی جامع تبدیل متن فارسی به گفتار هوش مصنوعی با اعراب‌گذاری هوشمند، واژه‌نامه تلفظ، طراحی صدا و ویرایشگر صوت',
+            'تبدیل متن فارسی به گفتار روی دستگاه با دو گوینده و دریافت فایل WAV');
+        },
+      },
       // Copies src/assets into dist/ so root-relative URLs like
       // "/src/assets/images/..." (e.g. generate_image output) still resolve
       // in production builds. Do not remove.
@@ -28,6 +38,7 @@ export default defineConfig(() => {
         },
       },
     ],
+    worker: { format: 'es' },
     resolve: {
       alias: {
         '@': path.resolve(__dirname, '.'),

@@ -7,7 +7,11 @@ import type {
 } from '../types/studio';
 
 /** The five actual prebuilt voice IDs used by the Gemini TTS voice picker. */
-export const REAL_PREBUILT_VOICES: RealVoiceInfo[] = [
+export const FULL_LOCAL = import.meta.env?.VITE_AVA_FULL_LOCAL==='1';
+export const REAL_PREBUILT_VOICES: RealVoiceInfo[] = FULL_LOCAL ? [
+ {id:'Parisa',labelFa:'پریسا',timbreNoteFa:'گویندهٔ فارسی',supportedModels:['metstat-tiny-ava-v2']},
+ {id:'Mana',labelFa:'مانا',timbreNoteFa:'صدای استودیویی فارسی',supportedModels:['metstat-tiny-ava-v2']}
+] : [
   { id: 'Kore', labelFa: 'کوره (Kore)', timbreNoteFa: 'صدای رسا و متعادل؛ مناسب خبر و تحلیل', supportedModels: ['gemini-3.8-flash-lite-tts', 'gemini-3.8-flash-tts'] },
   { id: 'Puck', labelFa: 'پاک (Puck)', timbreNoteFa: 'سرزنده و محاوره‌ای؛ مناسب پادکست', supportedModels: ['gemini-3.8-flash-lite-tts', 'gemini-3.8-flash-tts'] },
   { id: 'Charon', labelFa: 'شارون (Charon)', timbreNoteFa: 'لحن آرام و جدی؛ مناسب روایت مستند', supportedModels: ['gemini-3.8-flash-lite-tts', 'gemini-3.8-flash-tts'] },
@@ -16,7 +20,10 @@ export const REAL_PREBUILT_VOICES: RealVoiceInfo[] = [
 ];
 
 /** Personas are prompt presets mapped to prebuilt voices, not synthesized clones. */
-export const VOICE_PERSONAS: VoicePersona[] = [
+export const VOICE_PERSONAS: VoicePersona[] = FULL_LOCAL ? [
+ {id:'parisa',displayNameFa:'پریسا',mappedVoiceId:'Parisa',roleSummaryFa:'گویندهٔ فارسی',qualities:['خبری','علمی'],recommendedStyleId:'weather-bulletin',styleDirectionEn:'',isCustomVoiceSupported:false},
+ {id:'mana',displayNameFa:'مانا',mappedVoiceId:'Mana',roleSummaryFa:'روایت فارسی استودیویی',qualities:['آرام','مستند'],recommendedStyleId:'synoptic-analysis',styleDirectionEn:'',isCustomVoiceSupported:false}
+] : [
   { id: 'yalda', displayNameFa: 'یلدا', mappedVoiceId: 'Kore', roleSummaryFa: 'گوینده تحلیل‌های هواشناسی', qualities: ['علمی', 'جدی', 'خبری'], recommendedStyleId: 'synoptic-analysis', styleDirectionEn: 'Read Persian meteorological analysis clearly and naturally, with precise scientific terminology and controlled emphasis. Avoid dramatization.', isCustomVoiceSupported: false },
   { id: 'arman', displayNameFa: 'آرمان', mappedVoiceId: 'Kore', roleSummaryFa: 'گوینده خبر رسمی', qualities: ['خبری', 'جدی'], recommendedStyleId: 'formal-news', styleDirectionEn: 'Use a professional Persian newscast delivery, steady pace, concise pauses, confident articulation.', isCustomVoiceSupported: false },
   { id: 'mehrad', displayNameFa: 'مهراد', mappedVoiceId: 'Zephyr', roleSummaryFa: 'راوی شعر و ادبیات', qualities: ['شاعرانه', 'آرام', 'گرم'], recommendedStyleId: 'persian-poetry', styleDirectionEn: 'Deliver literary Persian with natural cadence and expressive but restrained poetic pauses.', isCustomVoiceSupported: false },
@@ -49,10 +56,10 @@ export const SPEAKING_STYLES: SpeakingStyle[] = [
 ];
 
 export const DEFAULT_SPEECH_CONTROLS: SpeechControlsConfig = {
-  modelId: 'gemini-3.8-flash-lite-tts',
+  modelId: FULL_LOCAL ? 'metstat-tiny-ava-v2' : 'gemini-3.8-flash-lite-tts',
   autoModel: true,
-  voiceId: 'Kore',
-  personaId: 'yalda',
+  voiceId: FULL_LOCAL ? 'Parisa' : 'Kore',
+  personaId: FULL_LOCAL ? 'parisa' : 'yalda',
   styleId: 'synoptic-analysis',
   customStylePrompt: '',
   speedMultiplier: 1,
@@ -61,7 +68,7 @@ export const DEFAULT_SPEECH_CONTROLS: SpeechControlsConfig = {
   emotionalIntensity: 'medium',
   expressiveness: 'balanced',
   outputGainDb: 0,
-  normalizeLoudness: true,
+  normalizeLoudness: !FULL_LOCAL,
   targetLufs: -16,
   punctuationSensitivity: 'natural',
 };
